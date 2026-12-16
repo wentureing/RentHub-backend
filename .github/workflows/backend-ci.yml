@@ -18,7 +18,7 @@ on:
       - 'scripts/**'
       - 'pyproject.toml'
       - 'alembic.ini'
-      - '.github/workflows/backend-ci.yml'
+      - '.github/**'
   pull_request:
     paths:
       - 'app/**'
@@ -27,7 +27,7 @@ on:
       - 'scripts/**'
       - 'pyproject.toml'
       - 'alembic.ini'
-      - '.github/workflows/backend-ci.yml'
+      - '.github/**'
   workflow_dispatch:
 
 concurrency:
@@ -69,7 +69,11 @@ jobs:
         run: |
           mkdir -p reports
           env -u DATABASE_URL -u TEST_DATABASE_URL -u REDIS_URL -u JWT_SECRET -u MEDIA_SIGN_SECRET -u ENV \
-            pytest tests/unit -q --junitxml=reports/pytest-unit.xml
+            pytest tests/unit -q --junitxml=reports/pytest-unit.xml 2>&1 | sed -E 's/Passw0rd123/***/g'
+
+      - name: 生成测试报告摘要（JUnit → Step Summary）
+        if: always()
+        run: python3 .github/scripts/junit_summary.py "单元测试（无外部依赖）" "reports/*.xml"
 
       - name: 上传测试报告
         if: always()
@@ -134,7 +138,11 @@ jobs:
           mkdir -p reports
           pytest -o addopts="" --strict-markers -q \
             --junitxml=reports/pytest-integration.xml \
-            tests/contract tests/flows tests/jobs
+            tests/contract tests/flows tests/jobs 2>&1 | sed -E 's/Passw0rd123/***/g'
+
+      - name: 生成测试报告摘要（JUnit → Step Summary）
+        if: always()
+        run: python3 .github/scripts/junit_summary.py "集成测试（contract + flows + jobs）" "reports/*.xml"
 
       - name: 上传测试报告
         if: always()
